@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Voice Translator Pro Max</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .container {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(15px);
+      padding: 25px;
+      border-radius: 20px;
+      width: 90%;
+      max-width: 360px;
+      text-align: center;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+      color: white;
+    }
+
+    h2 {
+      margin-bottom: 15px;
+    }
+
+    .lang-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    select {
+      width: 42%;
+      padding: 8px;
+      border-radius: 10px;
+      border: none;
+      outline: none;
+    }
+
+    .swap {
+      cursor: pointer;
+      font-size: 20px;
+      transition: 0.3s;
+    }
+
+    .swap:hover {
+      transform: rotate(180deg);
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 12px 25px;
+      border: none;
+      border-radius: 30px;
+      background: #ff7eb3;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      background: #ff4f91;
+    }
+
+    button:active {
+      transform: scale(0.95);
+    }
+
+    .listening {
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(255, 126, 179, 0.7); }
+      70% { box-shadow: 0 0 0 18px rgba(255, 126, 179, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 126, 179, 0); }
+    }
+
+    .output {
+      margin-top: 15px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.2);
+      min-height: 45px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+  <h2>🎤 Voice Translator</h2>
+
+  <div class="lang-box">
+    <select id="sourceLang">
+      <option value="en-US">English</option>
+      <option value="hi-IN">Hindi</option>
+      <option value="fr-FR">French</option>
+      <option value="es-ES">Spanish</option>
+    </select>
+
+    <span class="swap" onclick="swapLang()">🔄</span>
+
+    <select id="targetLang">
+      <option value="hi">Hindi</option>
+      <option value="en">English</option>
+      <option value="fr">French</option>
+      <option value="es">Spanish</option>
+    </select>
+  </div>
+
+  <button id="btn" onclick="startListening()">🎤 Speak</button>
+
+  <div class="output" id="output">Your speech will appear here</div>
+  <div class="output" id="translated">Translation will appear here</div>
+</div>
+
+<script>
+const output = document.getElementById("output");
+const translated = document.getElementById("translated");
+const btn = document.getElementById("btn");
+
+function swapLang() {
+  const s = document.getElementById("sourceLang");
+  const t = document.getElementById("targetLang");
+
+  const tempSource = s.value;
+  const tempTarget = t.value;
+
+  s.value = tempTarget === "en" ? "en-US" :
+            tempTarget === "hi" ? "hi-IN" :
+            tempTarget === "fr" ? "fr-FR" :
+            "es-ES";
+
+  t.value = tempSource.split("-")[0];
+}
+
+function startListening() {
+  const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+
+  const sourceLang = document.getElementById("sourceLang").value;
+  const targetLang = document.getElementById("targetLang").value;
+
+  recognition.lang = sourceLang;
+  recognition.start();
+
+  btn.classList.add("listening");
+  output.innerText = "Listening... 🎤";
+
+  recognition.onresult = async function(event) {
+    btn.classList.remove("listening");
+
+    const text = event.results[0][0].transcript;
+    output.innerText = "You said: " + text;
+
+    const translatedText = await translateText(text, sourceLang, targetLang);
+    translated.innerText = "Translated: " + translatedText;
+  };
+
+  recognition.onerror = function(event) {
+    btn.classList.remove("listening");
+    output.innerText = "Error: " + event.error;
+  };
+}
+
+async function translateText(text, sourceLang, targetLang) {
+  const sl = sourceLang.split("-")[0];
+
+  const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=${targetLang}&dt=t&q=${encodeURIComponent(text)}`;
+
+  try {
+    const response = await fetch(url);
+    const data = await response.json();
+    return data[0].map(item => item[0]).join("");
+  } catch {
+    return "Translation error";
+  }
+}
+</script>
+
+</body>
+</html>
